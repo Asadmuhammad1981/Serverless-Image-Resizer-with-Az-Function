@@ -79,7 +79,7 @@ resource "azurerm_linux_function_app" "func" {
 }
 
 resource "time_sleep" "waitclear_for_function_ready" {
-  create_duration = "300s"   # 60 seconds - adjust if needed (30–90s usually enough)
+  create_duration = "300s"   # give the function host time to start before Event Grid validates the endpoint
   depends_on      = [azurerm_linux_function_app.func]
 }
 # # 5. Event Grid Subscription (BlobCreated → Function)
@@ -103,6 +103,8 @@ resource "azurerm_eventgrid_event_subscription" "to_function" {
     max_delivery_attempts = 30
   }
   
+  depends_on = [time_sleep.waitclear_for_function_ready]
+
   lifecycle {
     ignore_changes = [azure_function_endpoint]
   }
